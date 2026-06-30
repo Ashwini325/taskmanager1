@@ -1,20 +1,27 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import type { Priority } from '../types/task'
 import { PRIORITY_LABELS } from '../types/task'
 
 interface TaskFormProps {
-  onAdd: (title: string, priority: Priority) => boolean
+  selectedDate: string | null
+  onAdd: (title: string, priority: Priority, dueDate: string | null) => boolean
 }
 
-export function TaskForm({ onAdd }: TaskFormProps) {
+export function TaskForm({ selectedDate, onAdd }: TaskFormProps) {
   const [title, setTitle] = useState('')
   const [priority, setPriority] = useState<Priority>('medium')
+  const [dueDate, setDueDate] = useState(selectedDate ?? '')
+
+  useEffect(() => {
+    setDueDate(selectedDate ?? '')
+  }, [selectedDate])
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
-    if (onAdd(title, priority)) {
+    if (onAdd(title, priority, dueDate || null)) {
       setTitle('')
       setPriority('medium')
+      setDueDate(selectedDate ?? '')
     }
   }
 
@@ -28,6 +35,13 @@ export function TaskForm({ onAdd }: TaskFormProps) {
         onChange={(event) => setTitle(event.target.value)}
         aria-label="New task"
         autoComplete="off"
+      />
+      <input
+        type="date"
+        className="date-input"
+        value={dueDate}
+        onChange={(event) => setDueDate(event.target.value)}
+        aria-label="Due date"
       />
       <select
         className="priority-select"

@@ -5,15 +5,25 @@ interface TaskListProps {
   tasks: Task[]
   onToggle: (id: string) => void
   onDelete: (id: string) => void
-  onEdit: (id: string, title: string) => boolean
+  onUpdate: (
+    id: string,
+    updates: { title?: string; dueDate?: string | null },
+  ) => boolean
+  emptyMessage?: string
 }
 
-export function TaskList({ tasks, onToggle, onDelete, onEdit }: TaskListProps) {
+export function TaskList({
+  tasks,
+  onToggle,
+  onDelete,
+  onUpdate,
+  emptyMessage = 'Add one above to get started.',
+}: TaskListProps) {
   if (tasks.length === 0) {
     return (
       <div className="empty-state">
         <p>No tasks here yet.</p>
-        <span>Add one above to get started.</span>
+        <span>{emptyMessage}</span>
       </div>
     )
   }
@@ -26,7 +36,7 @@ export function TaskList({ tasks, onToggle, onDelete, onEdit }: TaskListProps) {
           task={task}
           onToggle={onToggle}
           onDelete={onDelete}
-          onEdit={onEdit}
+          onUpdate={onUpdate}
         />
       ))}
     </ul>

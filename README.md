@@ -5,6 +5,8 @@ A simple, polished task manager built with React and Vite. Tasks are saved in yo
 ## Features
 
 - Add tasks with low, medium, or high priority
+- Schedule tasks with due dates on the calendar
+- Browse tasks by day using the month calendar
 - Mark tasks complete or incomplete
 - Edit and delete tasks
 - Filter by all, active, or completed

@@ -3,12 +3,19 @@ import type { Filter, Priority, Task } from '../types/task'
 
 const STORAGE_KEY = 'task-manager-tasks'
 
+function normalizeTask(task: Task): Task {
+  return {
+    ...task,
+    dueDate: task.dueDate ?? null,
+  }
+}
+
 function loadTasks(): Task[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return []
     const parsed = JSON.parse(raw) as Task[]
-    return Array.isArray(parsed) ? parsed : []
+    return Array.isArray(parsed) ? parsed.map(normalizeTask) : []
   } catch {
     return []
   }
@@ -25,12 +32,17 @@ function createId() {
 export function useTasks() {
   const [tasks, setTasks] = useState<Task[]>(() => loadTasks())
   const [filter, setFilter] = useState<Filter>('all')
+  const [selectedDate, setSelectedDate] = useState<string | null>(null)
 
   useEffect(() => {
     saveTasks(tasks)
   }, [tasks])
 
-  const addTask = (title: string, priority: Priority) => {
+  const addTask = (
+    title: string,
+    priority: Priority,
+    dueDate: string | null = null,
+  ) => {
     const trimmed = title.trim()
     if (!trimmed) return false
 
@@ -40,6 +52,7 @@ export function useTasks() {
         title: trimmed,
         completed: false,
         priority,
+        dueDate,
         createdAt: new Date().toISOString(),
       },
       ...current,
@@ -59,14 +72,24 @@ export function useTasks() {
     setTasks((current) => current.filter((task) => task.id !== id))
   }
 
-  const editTask = (id: string, title: string) => {
-    const trimmed = title.trim()
-    if (!trimmed) return false
+  const updateTask = (
+    id: string,
+    updates: { title?: string; dueDate?: string | null },
+  ) => {
+    if (updates.title !== undefined) {
+      const trimmed = updates.title.trim()
+      if (!trimmed) return false
+    }
 
     setTasks((current) =>
-      current.map((task) =>
-        task.id === id ? { ...task, title: trimmed } : task,
-      ),
+      current.map((task) => {
+        if (task.id !== id) return task
+        return {
+          ...task,
+          ...(updates.title !== undefined ? { title: updates.title.trim() } : {}),
+          ...(updates.dueDate !== undefined ? { dueDate: updates.dueDate } : {}),
+        }
+      }),
     )
     return true
   }
@@ -76,6 +99,7 @@ export function useTasks() {
   }
 
   const filteredTasks = tasks.filter((task) => {
+    if (selectedDate && task.dueDate !== selectedDate) return false
     if (filter === 'active') return !task.completed
     if (filter === 'completed') return task.completed
     return true
@@ -85,13 +109,16 @@ export function useTasks() {
   const completedCount = tasks.length - activeCount
 
   return {
+    allTasks: tasks,
     tasks: filteredTasks,
     filter,
+    selectedDate,
     setFilter,
+    setSelectedDate,
     addTask,
     toggleTask,
     deleteTask,
-    editTask,
+    updateTask,
     clearCompleted,
     activeCount,
     completedCount,

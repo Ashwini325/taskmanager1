@@ -1,26 +1,44 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Task } from '../types/task'
 import { PRIORITY_LABELS } from '../types/task'
+import { formatDisplayDate } from '../utils/date'
 
 interface TaskItemProps {
   task: Task
   onToggle: (id: string) => void
   onDelete: (id: string) => void
-  onEdit: (id: string, title: string) => boolean
+  onUpdate: (
+    id: string,
+    updates: { title?: string; dueDate?: string | null },
+  ) => boolean
 }
 
-export function TaskItem({ task, onToggle, onDelete, onEdit }: TaskItemProps) {
+export function TaskItem({ task, onToggle, onDelete, onUpdate }: TaskItemProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [draft, setDraft] = useState(task.title)
+  const [draftDueDate, setDraftDueDate] = useState(task.dueDate ?? '')
+
+  useEffect(() => {
+    if (!isEditing) {
+      setDraft(task.title)
+      setDraftDueDate(task.dueDate ?? '')
+    }
+  }, [task.title, task.dueDate, isEditing])
 
   const saveEdit = () => {
-    if (onEdit(task.id, draft)) {
+    if (
+      onUpdate(task.id, {
+        title: draft,
+        dueDate: draftDueDate || null,
+      })
+    ) {
       setIsEditing(false)
     }
   }
 
   const cancelEdit = () => {
     setDraft(task.title)
+    setDraftDueDate(task.dueDate ?? '')
     setIsEditing(false)
   }
 
@@ -38,22 +56,40 @@ export function TaskItem({ task, onToggle, onDelete, onEdit }: TaskItemProps) {
 
       <div className="task-body">
         {isEditing ? (
-          <input
-            className="edit-input"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') saveEdit()
-              if (event.key === 'Escape') cancelEdit()
-            }}
-            autoFocus
-          />
+          <>
+            <input
+              className="edit-input"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') saveEdit()
+                if (event.key === 'Escape') cancelEdit()
+              }}
+              autoFocus
+            />
+            <input
+              type="date"
+              className="date-input"
+              value={draftDueDate}
+              onChange={(event) => setDraftDueDate(event.target.value)}
+              aria-label="Edit due date"
+            />
+          </>
         ) : (
-          <span className="task-title">{task.title}</span>
+          <>
+            <span className="task-title">{task.title}</span>
+            <div className="task-meta">
+              <span className={`priority-badge priority-${task.priority}`}>
+                {PRIORITY_LABELS[task.priority]}
+              </span>
+              {task.dueDate && (
+                <span className="due-date-badge">
+                  {formatDisplayDate(task.dueDate)}
+                </span>
+              )}
+            </div>
+          </>
         )}
-        <span className={`priority-badge priority-${task.priority}`}>
-          {PRIORITY_LABELS[task.priority]}
-        </span>
       </div>
 
       <div className="task-actions">
@@ -71,10 +107,7 @@ export function TaskItem({ task, onToggle, onDelete, onEdit }: TaskItemProps) {
             <button
               type="button"
               className="btn btn-ghost"
-              onClick={() => {
-                setDraft(task.title)
-                setIsEditing(true)
-              }}
+              onClick={() => setIsEditing(true)}
             >
               Edit
             </button>

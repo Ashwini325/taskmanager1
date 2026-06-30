@@ -1,3 +1,4 @@
+import { Calendar } from './components/Calendar'
 import { TaskFilters } from './components/TaskFilters'
 import { TaskForm } from './components/TaskForm'
 import { TaskList } from './components/TaskList'
@@ -6,13 +7,16 @@ import './App.css'
 
 function App() {
   const {
+    allTasks,
     tasks,
     filter,
+    selectedDate,
     setFilter,
+    setSelectedDate,
     addTask,
     toggleTask,
     deleteTask,
-    editTask,
+    updateTask,
     clearCompleted,
     activeCount,
     completedCount,
@@ -26,7 +30,7 @@ function App() {
           <p className="eyebrow">Stay organized</p>
           <h1>Task Manager</h1>
           <p className="subtitle">
-            Capture tasks, set priorities, and track what is done.
+            Plan tasks on the calendar, set priorities, and track what is done.
           </p>
         </div>
         <div className="stats-card">
@@ -45,24 +49,37 @@ function App() {
         </div>
       </header>
 
-      <main className="app-main">
-        <TaskForm onAdd={addTask} />
-        <TaskList
-          tasks={tasks}
-          onToggle={toggleTask}
-          onDelete={deleteTask}
-          onEdit={editTask}
+      <div className="app-layout">
+        <Calendar
+          tasks={allTasks}
+          selectedDate={selectedDate}
+          onSelectDate={setSelectedDate}
         />
-        {totalCount > 0 && (
-          <TaskFilters
-            filter={filter}
-            activeCount={activeCount}
-            completedCount={completedCount}
-            onFilterChange={setFilter}
-            onClearCompleted={clearCompleted}
+
+        <main className="app-main">
+          <TaskForm selectedDate={selectedDate} onAdd={addTask} />
+          <TaskList
+            tasks={tasks}
+            onToggle={toggleTask}
+            onDelete={deleteTask}
+            onUpdate={updateTask}
+            emptyMessage={
+              selectedDate
+                ? 'No tasks scheduled for this day.'
+                : 'Add one above to get started.'
+            }
           />
-        )}
-      </main>
+          {totalCount > 0 && (
+            <TaskFilters
+              filter={filter}
+              activeCount={activeCount}
+              completedCount={completedCount}
+              onFilterChange={setFilter}
+              onClearCompleted={clearCompleted}
+            />
+          )}
+        </main>
+      </div>
     </div>
   )
 }
